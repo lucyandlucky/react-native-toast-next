@@ -32,19 +32,19 @@ type ToastRefObj = {
 let refs: ToastRefObj[] = [];
 
 /**
- * Adds a ref to the end of refs array
+ * Registers a Toast instance in mount order.
  * @param newRef
  */
-function addNewRef(newRef: ToastRef) {
-  refs.push({ current: newRef });
+function addNewRef(newRef: ToastRefObj) {
+  refs.push(newRef);
 }
 
 /**
- * Removes the passed-in ref from the file-level refs array
+ * Unregisters a Toast instance by its stable ref.
  * @param oldRef
  */
-function removeOldRef(oldRef: ToastRef | null) {
-  refs = refs.filter((r) => r.current !== oldRef);
+function removeOldRef(oldRef: ToastRefObj) {
+  refs = refs.filter((r) => r !== oldRef);
 }
 
 /**
@@ -62,18 +62,15 @@ function getRef(): ToastRef | null {
 export function Toast(props: ToastProps): React.ReactElement {
   const toastRef = React.useRef<ToastRef | null>(null);
 
-  const setRef = React.useCallback((ref: ToastRef | null) => {
-    if (ref) {
-      toastRef.current = ref;
-      addNewRef(ref);
-    } else {
-      removeOldRef(toastRef.current);
-    }
+  React.useLayoutEffect(() => {
+    // Updating the imperative handle must not change the instance's priority.
+    addNewRef(toastRef);
+    return () => removeOldRef(toastRef);
   }, []);
 
   return (
     <LoggerProvider enableLogs={false}>
-      <ToastRoot ref={setRef} {...props} />
+      <ToastRoot ref={toastRef} {...props} />
     </LoggerProvider>
   );
 }
